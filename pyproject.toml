@@ -9,7 +9,18 @@ license = {file="LICENSE"}
 dependencies = [
   "pyinstaller",
   "notify-py",
-  "pillow"
+  "pillow",
+  # Installer.py / Uninstaller.py import these at module level (winshell under
+  # an ``if sys.platform == "win32"`` guard, hence the marker).  They have to be
+  # declared here, not merely happen to be present: _Release._resolve_runtime_deps
+  # reads pip metadata to emit the --follow-import-to flags that bundle deps into
+  # VIStk.pyd, so an undeclared import is simply left out of the build.
+  "platformdirs",
+  'winshell; sys_platform == "win32"',
+  # winshell imports win32con but declares no requirements of its own, so
+  # pywin32 has to be named here or a clean install gets as far as importing
+  # winshell and dies there.
+  'pywin32; sys_platform == "win32"'
 ]
 description = "Visual Interfacing Structure for python using tkinter"
 requires-python = ">=3.10"
