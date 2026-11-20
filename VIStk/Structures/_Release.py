@@ -1221,6 +1221,13 @@ class Release(Project):
         if not built:
             return False, f"no {_MOD_EXT} produced at {wrapper_dir}/{stem}*{_MOD_EXT}"
         target = f"{self.runtime}/{stem}{_MOD_EXT}"
+        # Screens are compiled before the Host, and the Host build is what
+        # normally creates runtime/ -- so on a project's first ever release
+        # the move below has nowhere to land and fails with WinError 3.  An
+        # established project happens to have runtime/ from an earlier build,
+        # which is why this only ever bites a fresh tree.  Same guard the
+        # other writers into runtime/ already use.
+        os.makedirs(self.runtime, exist_ok=True)
         if os.path.exists(target):
             os.remove(target)
         # If Nuitka emitted multiple variants (rare), prefer the exact
