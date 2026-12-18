@@ -16,6 +16,22 @@ Keyboard:
 - ``Return`` accepts the highlighted entry
 - ``Escape`` closes the popup without changing the entry text
 - ``Tab`` accepts the first match
+
+With ``preselect=False`` the popup opens with nothing highlighted, so
+``Return`` reaches the entry's own handlers (a search box's "run the
+search") until the user arrows into the list; ``Tab`` still takes the first
+match.  For an entry whose suggestions appear on almost every keystroke.
+
+A field that holds several items -- a To line of email addresses -- passes
+``separators=", ;"``: only the item after the last separator is completed,
+and an accepted one replaces just that item and is followed by the first
+separator and a space, ready for the next.  ``insert=`` turns the chosen
+suggestion into the text put in the field (a suggestion can show more than
+goes in), and ``match="source"`` keeps a callable's suggestions as it gives
+them, for a lookup that matches on more than the suggestion's own words::
+
+    AutocompleteEntry(parent, values=lookup, match="source", separators=",;",
+                      insert=lambda label: addresses[label])
 """
 
 from __future__ import annotations
@@ -33,6 +49,9 @@ class AutocompleteEntry(ttk.Entry):
                  max_results: int = 8,
                  case_sensitive: bool = False,
                  match: str = "prefix",
+                 preselect: bool = True,
+                 separators: str = "",
+                 insert: Callable[[str], str] | None = None,
                  **kwargs):
         """
         Args:
@@ -43,7 +62,19 @@ class AutocompleteEntry(ttk.Entry):
             max_results:    Cap on the number of suggestions shown.
             case_sensitive: When ``False`` (default), matching ignores
                             case.
-            match:          ``"prefix"`` (default) or ``"contains"``.
+            match:          ``"prefix"`` (default), ``"contains"``, or
+                            ``"source"`` (a callable's suggestions are
+                            kept as given: it has done the matching).
+            preselect:      ``True`` (default) highlights the first match
+                            whenever the popup refreshes, so ``Return``
+                            accepts it.  ``False`` highlights nothing until
+                            ``Down`` / ``Up``; ``Return`` with nothing
+                            highlighted closes the popup and passes through.
+            separators:     ``""`` (default): the whole text is completed.
+                            Otherwise the characters that split the text
+                            into items; only the last item is completed.
+            insert:         Optional callable turning the chosen suggestion
+                            into the text that goes in the field.
             **kwargs:       Forwarded to :class:`ttk.Entry`.  If a
                             ``textvariable`` is not supplied one is
                             created and exposed as ``self.var``.
@@ -55,7 +86,10 @@ class AutocompleteEntry(ttk.Entry):
         self._values_src = values
         self._max_results = max_results
         self._case_sensitive = case_sensitive
-        self._match_mode = match if match in ("prefix", "contains") else "prefix"
+        self._match_mode = match if match in ("prefix", "contains", "source") else "prefix"
+        self._preselect = preselect
+        self._separators = separators
+        self._insert = insert
 
         self._popup: tk.Toplevel | None = None
         self._listbox: tk.Listbox | None = None
@@ -82,6 +116,13 @@ class AutocompleteEntry(ttk.Entry):
 
     # ── Filtering ──────────────────────────────────────────────────────────
 
+    def _split(self, text: str) -> tuple[str, str]:
+        """(the items before the one being typed, the one being typed)."""
+        if not self._separators:
+            return "", text
+        cut = max(text.rfind(ch) for ch in self._separators) + 1
+        return text[:cut], text[cut:].lstrip()
+
     def _candidates(self, text: str) -> list[str]:
         if callable(self._values_src):
             try:
@@ -94,6 +135,8 @@ class AutocompleteEntry(ttk.Entry):
         if not text:
             return raw[:self._max_results]
 
+        if self._match_mode == "source":
+            return raw[:self._max_results]
         needle = text if self._case_sensitive else text.lower()
         out: list[str] = []
         for v in raw:
@@ -117,7 +160,10 @@ class AutocompleteEntry(ttk.Entry):
         self._refresh_popup()
 
     def _refresh_popup(self) -> None:
-        text = self.var.get()
+        text = self._split(self.var.get())[1]
+        if self._separators and not text.strip():
+            self._hide_popup()
+            return
         matches = self._candidates(text)
         if not matches:
             self._hide_popup()
@@ -162,8 +208,8 @@ class AutocompleteEntry(ttk.Entry):
         self._listbox.delete(0, "end")
         for m in matches:
             self._listbox.insert("end", m)
-        if matches:
-            self._listbox.selection_clear(0, "end")
+        self._listbox.selection_clear(0, "end")
+        if matches and self._preselect:
             self._listbox.selection_set(0)
             self._listbox.activate(0)
 
@@ -230,6 +276,13 @@ class AutocompleteEntry(ttk.Entry):
         if idx is None:
             return
         value = self._listbox.get(idx)
+        if self._insert is not None:
+            value = self._insert(value)
+        if self._separators:
+            before = self._split(self.var.get())[0]
+            if before and not before.endswith(" "):
+                before += " "
+            value = f"{before}{value}{self._separators[0]} "
         self._suppress_next_show = True
         self.var.set(value)
         self.icursor("end")
@@ -250,6 +303,11 @@ class AutocompleteEntry(ttk.Entry):
 
     def _on_return(self, _event):
         if self._listbox is None:
+            return
+        if self._selected_index() is None:
+            # Nothing highlighted (preselect=False and no arrowing yet): this
+            # Return is the entry's, not the popup's.
+            self._hide_popup()
             return
         self._accept()
         return "break"

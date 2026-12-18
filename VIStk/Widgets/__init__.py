@@ -13,6 +13,7 @@ from VIStk.Widgets._Tooltip import Tooltip
 from VIStk.Widgets._CollapsibleFrame import CollapsibleFrame
 from VIStk.Widgets._AutocompleteEntry import AutocompleteEntry
 from VIStk.Widgets._DateEntry import DateEntry
+from VIStk.Widgets._PasswordEntry import PasswordEntry
 from VIStk.Widgets._ContextMenu import ContextMenu
 from VIStk.Widgets._SettingsWindow import SettingsWindow, SettingsTab
 from VIStk.Widgets._vWidget import (vWidget, make_rounded_image,
@@ -43,6 +44,7 @@ __all__ = ["VISMenu",
            "CollapsibleFrame",
            "AutocompleteEntry",
            "DateEntry",
+           "PasswordEntry",
            "ContextMenu",
            "SettingsWindow",
            "SettingsTab",

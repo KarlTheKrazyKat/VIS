@@ -1390,6 +1390,53 @@ a palette switch.
 
 ---
 
+### 0.6.6 AutocompleteEntry `preselect`
+
+`AutocompleteEntry` takes `preselect=` (default `True`, today's behaviour). With
+`preselect=False` the popup opens with nothing highlighted, so `Return` is the
+entry's own until the user arrows into the list: it closes the popup and reaches
+the entry's other `<Return>` handlers instead of accepting the first suggestion.
+`Down` / `Up` highlight as before, and `Return` then accepts; `Tab` still takes
+the first match.
+
+For an entry whose suggestions appear on almost every keystroke - PYWOM's
+LibrarySearch completes words as they are typed - where a pre-selected first
+match turned every `Return` meant to run the search into "accept a completion".
+
+---
+
+### 0.6.6 AutocompleteEntry for lists: `separators`, `insert`, `match="source"`
+
+For a field that holds several items -- a To line of email addresses:
+
+- `separators=", ;"`: only the item after the last separator is completed;
+  accepting replaces just that item and adds the first separator and a space,
+  ready for the next. An empty item shows no suggestions.
+- `insert=`: a callable turning the chosen suggestion into the text that goes
+  in, so a suggestion can show more than is inserted ("Dana - Acme #112
+  <dana@acme.com>" puts in "Dana <dana@acme.com>").
+- `match="source"`: a callable's suggestions are kept as it gives them, for a
+  lookup that matches on more than the suggestion's words (a rolodex number).
+
+All three default to today's behaviour. For PYWOM's WOM Mail, which offers the
+rolodex's addresses in To, Cc and Bcc.
+
+---
+
+### 0.6.6 PasswordEntry
+
+`PasswordEntry`: a `ttk.Entry` for a password with an eye at its right edge.
+Hovering the eye shows what has been typed while the pointer is there;
+clicking it keeps it shown until clicked again (`revealed`, `set_revealed()`).
+Otherwise an ordinary entry -- `textvariable`, `font`, `bind`, `state` -- so it
+drops in wherever a password entry already is; the eye hides while the entry
+is disabled. The eye is drawn, not loaded, so the widget ships no image files.
+
+For PYWOM's sign-in window, which had its own eye built in, and WOM Mail's
+account form, which needs two.
+
+---
+
 ## Planned
 
 ### 0.5.2 Screen Isolation (per-tab namespaces, wrapper `.pyd`s, always-Host)
