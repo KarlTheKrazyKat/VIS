@@ -149,9 +149,16 @@ class WindowGeometry():
         self.window.withdraw()
         self.window.update_idletasks()
         self.getGeometry(True)
+        #?A window that has never been shown reports 1x1 until it is: fall back
+        # to the size its contents ask for, or it opens as a sliver.
+        width, height = self.window.winfo_width(), self.window.winfo_height()
+        if width <= 1 or height <= 1:
+            width, height = self.window.winfo_reqwidth(), self.window.winfo_reqheight()
+            #?setGeometry reads a size equal to the window's own as pixels.
+            self.geometry[0], self.geometry[1] = width, height
         self.setGeometry(
-            width=self.window.winfo_width(),
-            height=self.window.winfo_height(),
+            width=width,
+            height=height,
             align="center",
             size_style="window_relative",
             window_ref=window_ref,

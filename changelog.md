@@ -1437,6 +1437,17 @@ account form, which needs two.
 
 ---
 
+### 0.6.6 `center_on` sizes a window that hasn't been shown yet
+
+`WindowGeometry.center_on` read the window's size with `winfo_width` /
+`winfo_height`, which report 1x1 until a window has been shown at least once.
+A popup built and centred before its first appearance could open as a 120x1
+sliver (PYWOM's New Dash Number window did). It now falls back to the size the
+window's contents ask for (`winfo_reqwidth` / `winfo_reqheight`) when the
+reported size is 1 or less; a window that knows its size is unchanged.
+
+---
+
 ## Planned
 
 ### 0.5.2 Screen Isolation (per-tab namespaces, wrapper `.pyd`s, always-Host)
