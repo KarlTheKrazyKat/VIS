@@ -18,6 +18,8 @@ class Root(Tk, Window):
         """The VIStk `Project`"""
         self.Layout=Layout(self)
         """The VIStk `Layout` of the Window"""
+        from VIStk.Widgets._EditMenu import install_edit_menu #Widgets import Objects
+        install_edit_menu(self)
     
     def unload(self):
         """Closes the window neatly for VIStk"""

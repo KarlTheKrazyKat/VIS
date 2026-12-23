@@ -170,6 +170,8 @@ class Host:
 
         self.root = Tk()
         self.root.withdraw()
+        from VIStk.Widgets._EditMenu import install_edit_menu
+        install_edit_menu(self.root)
 
         # Set the hidden root title (shows in taskbar if accidentally mapped)
         self.root.title(self.Project.title)

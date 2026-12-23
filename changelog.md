@@ -1448,6 +1448,20 @@ reported size is 1 or less; a window that knows its size is unchanged.
 
 ---
 
+### 0.6.7 Right-click Cut, Copy, Paste and Select All
+
+Right-clicking any text box -- entry, combobox, spinbox or multi-line text -- in
+any window opens Cut, Copy, Paste and Select All, with the ones that would do
+nothing greyed. `Root` and the Host install it once at start-up
+(`VIStk.Widgets._EditMenu.install_edit_menu`), so screens need no change.
+
+- A widget that binds `<Button-3>` itself keeps its own menu.
+- A masked password can be pasted into, but not cut or copied.
+- Cut and Paste are followed by a `<KeyRelease>`, so a screen that checks a box
+  after each key sees them too.
+
+---
+
 ## Planned
 
 ### 0.5.2 Screen Isolation (per-tab namespaces, wrapper `.pyd`s, always-Host)
