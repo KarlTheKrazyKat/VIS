@@ -24,6 +24,7 @@ class Project(VINFO):
         """Initializes or load a VIS project
         """
         super().__init__()
+        vinfo = dict(vars(self))
         self.Groups: dict[str, Group] = {Group.ALL: Group(self, Group.ALL)}
         """Mapping of group name → :class:`Group`.  Always contains the
         auto-managed ``"all"`` group, which mirrors every screen in the
@@ -36,7 +37,7 @@ class Project(VINFO):
                              info[self.title]["Screens"][screen]["script"],
                              info[self.title]["Screens"][screen]["release"],
                              info[self.title]["Screens"][screen].get("icon"),
-                             exists=True)
+                             exists=True, loaded=(vinfo, info))
                 self.Groups[Group.ALL].screenlist.append(scr)
 
             # Named groups under release_info.groups

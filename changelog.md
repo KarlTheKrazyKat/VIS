@@ -1460,6 +1460,13 @@ nothing greyed. `Root` and the Host install it once at start-up
 - Cut and Paste are followed by a `<KeyRelease>`, so a screen that checks a box
   after each key sees them too.
 
+### 0.6.8 Menus open at once
+
+- `Project()` reads `project.json` twice, not twice for every screen in it, and
+  `VISMenu` loads the project once, not once for every item. With the project on
+  a network drive, a menu of eleven items took over two seconds to open.
+- `MenuItem` takes `project=`, a `Project` already loaded.
+
 ---
 
 ## Planned

@@ -1,5 +1,6 @@
 from tkinter import *
 from tkinter import ttk
+from VIStk.Structures._Project import Project
 from VIStk.Widgets import MenuItem
 from VIStk.fUtil import *
 
@@ -32,12 +33,14 @@ class VISMenu():
 
         self.ob_dict:list[MenuItem]=[]
         """A `list` of `MenuItem` Objects"""
+        project = Project()     #once, not for each item
         x = 0
         for item in self.dict:
             ob = MenuItem(self.parent,
                       path= self.dict[item]["path"],
                       nav = self.dict[item]["nav"],
                       text = self.dict[item]["text"],
+                      project=project,
                       relief="flat",
                       font=fUtil.mkfont(10)
                       )

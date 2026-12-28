@@ -13,8 +13,14 @@ from notifypy import Notify
 class Screen(VINFO):
     """A VIS screen object
     """
-    def __init__(self,name:str,script:str,release:bool=False,icon:str=None,exists:bool=True,desc:str=None,tabbed:bool=False):
-        super().__init__()
+    def __init__(self,name:str,script:str,release:bool=False,icon:str=None,exists:bool=True,desc:str=None,tabbed:bool=False,loaded:tuple[dict,dict]=None):
+        """*loaded* is for `Project`, which makes every screen at once: its own
+        `VINFO` attributes and the contents of `project.json`, so that the file
+        is read once and not twice for each screen."""
+        if loaded is None:
+            super().__init__()
+        else:
+            vars(self).update(loaded[0])
         self.name:str=name
         """The Name of the `Screen`"""
         self.script:str=script
@@ -79,8 +85,11 @@ class Screen(VINFO):
             with open(self.p_project+"/"+script, "w") as f:
                 f.write(template)
 
-        with open(self.p_sinfo,"r") as f:
-            info = json.load(f)
+        if loaded is None:
+            with open(self.p_sinfo,"r") as f:
+                info = json.load(f)
+        else:
+            info = loaded[1]
 
         scr_data = info[self.title]["Screens"][self.name]
         self.desc = scr_data.get("desc", "")
