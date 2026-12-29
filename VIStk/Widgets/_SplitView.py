@@ -371,9 +371,9 @@ class SplitView(Frame):
         return self._drop_zone_info
 
     def split(self, pane, direction: str, exclude: set | None = None):
-        """Split *pane* into two side-by-side panes.
+        """Split *pane* in two, with a new empty pane on its *direction* side.
 
-        Tabs in *pane* are transferred to the first (left / top) pane,
+        Tabs in *pane* are transferred to the pane that takes its place,
         except any names listed in *exclude* which are silently skipped
         (the caller is responsible for placing them elsewhere).
 
@@ -384,12 +384,14 @@ class SplitView(Frame):
 
         Args:
             pane:      The ``TabManager`` to split.
-            direction: ``"right"`` for horizontal or ``"down"`` for vertical.
+            direction: The side the new pane goes: ``"right"``, ``"left"``,
+                       ``"down"`` or ``"up"``.
             exclude:   Tab names to skip during transfer (optional).
 
         Returns:
-            ``(left_pane, right_pane)`` — the two new ``TabManager`` instances.
-            *left_pane* contains all tabs that were in *pane* minus *exclude*.
+            ``(kept, new)`` — the two new ``TabManager`` instances.  *kept*
+            contains all tabs that were in *pane* minus *exclude*; *new* is
+            empty.
 
         Raises:
             RuntimeError: when the SplitView is locked (chromeless mode).
@@ -400,7 +402,7 @@ class SplitView(Frame):
             )
         from VIStk.Objects._TabManager import TabManager
 
-        orient = "horizontal" if direction == "right" else "vertical"
+        orient = "horizontal" if direction in ("right", "left") else "vertical"
         parent_node = self._pane_parents.get(pane.id)
 
         # Create a _SplitNode to replace the pane
@@ -433,6 +435,9 @@ class SplitView(Frame):
         right_pane = TabManager(node.paned, position=self._tab_position)
         node.set_slot1(left_pane)
         node.set_slot2(right_pane)
+        if direction in ("left", "up"):
+            # The new pane comes first, so the tabs go to the second.
+            left_pane, right_pane = right_pane, left_pane
 
         self._pane_parents[node.id] = parent_node
         self._pane_parents[left_pane.id] = node
@@ -443,6 +448,7 @@ class SplitView(Frame):
         # Transfer existing tabs from old pane to left_pane, preserving
         # their tab_ids so callers holding an ID still resolve correctly.
         _exclude = exclude or set()
+        was_active = pane._active
         for tab_id in list(pane._tabs.keys()):
             if tab_id in _exclude:
                 continue
@@ -461,9 +467,11 @@ class SplitView(Frame):
             # Restore tab info (prefer StringVar if traced)
             if info_data is not None:
                 var, _ = info_data
-                left_pane.set_tab_info(tab_id, var)
+                left_pane.set_tab_info(tab_id, var, replace=entry.get("replace_label", False))
             elif info_str:
-                left_pane.set_tab_info(tab_id, info_str)
+                left_pane.set_tab_info(tab_id, info_str, replace=entry.get("replace_label", False))
+        if was_active in left_pane._tabs:
+            left_pane.tab_bar.focus_tab(was_active)     # opening each one showed the last
 
         # Clean up old pane without triggering callbacks. Tabs that were
         # transferred now live in left_pane; we still need to tear down
@@ -812,6 +820,7 @@ class SplitView(Frame):
                     "icon":      entry.get("icon"),
                     "base_name": entry.get("base_name", display),
                     "info_str":  entry.get("info", ""),
+                    "replace":   entry.get("replace_label", False),
                 }
                 # Capture StringVar value if traced (can't keep the var across destroy)
                 info_trace = entry.get("_info_trace")
@@ -869,8 +878,10 @@ class SplitView(Frame):
                     base_name=tab_data.get("base_name", tab_data["name"]),
                     tab_id=tab_id,
                 )
-                if tab_data.get("info_str"):
-                    pane.set_tab_info(tab_id, tab_data["info_str"])
+                # setup() has run again by now and wired its own variable, if
+                # it uses one: the text would cut the tab off from it.
+                if tab_data.get("info_str") and pane._tabs[tab_id].get("_info_trace") is None:
+                    pane.set_tab_info(tab_id, tab_data["info_str"], replace=tab_data["replace"])
             # Restore the previously active tab within this pane
             active_id = snapshot.get("active_tab_id")
             if active_id is not None and active_id in pane._tabs:

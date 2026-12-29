@@ -1469,6 +1469,21 @@ nothing greyed. `Root` and the Host install it once at start-up
 
 ---
 
+### 0.6.9 Split windows: every pane's tabs run, and keep their names
+
+- Fixed: after a window was split, the tabs in the new panes no longer had their
+  `loop()` called, so a screen that updates itself froze there. The tab limit
+  didn't count them either
+- Fixed: a tab dragged to the left or the top of a pane landed below it.
+  `SplitView.split` takes `"left"` and `"up"` as well, and returns the pane that
+  keeps the tabs and the new one
+- Fixed: a split pane went to its last tab. It stays on the one that was showing
+- `Host.open(screen, args, beside=widget, split="right")` opens a tab in the pane of
+  the tab the widget is in, or in a new pane on one side of it
+- Fixed: splitting a window, or closing one of its panes, put the screen's name in
+  front of a tab that names itself ("WO 21930" became "WorderEditor — WO 21930"),
+  and closing a pane also stopped the names of the tabs left from changing
+
 ## Planned
 
 ### 0.5.2 Screen Isolation (per-tab namespaces, wrapper `.pyd`s, always-Host)

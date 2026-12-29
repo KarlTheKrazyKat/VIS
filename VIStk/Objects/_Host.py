@@ -1307,7 +1307,8 @@ class Host:
 
     # ── Navigation ─────────────────────────────────────────────────────────────
 
-    def open(self, screen_name: str, args: list | None = None):
+    def open(self, screen_name: str, args: list | None = None,
+             beside=None, split: str | None = None):
         """Unified navigation entry point.
 
         Tabbed screens open as tabs in the active TabManager's window.
@@ -1320,6 +1321,13 @@ class Host:
         (``WOM.exe <Screen> --Flag value``) or a single-instance IPC
         request; they reach the screen's ``ArgHandler`` before its
         ``setup()`` runs.
+
+        *beside* is any widget of an open tab: a tabbed screen opens in that
+        tab's pane, not the active one.  With *split* (``"right"``,
+        ``"left"``, ``"down"`` or ``"up"``) the pane is split and the screen
+        opens in the new half.  Splitting rebuilds the pane, the widget
+        included, so call this from ``root.after_idle`` rather than straight
+        from that widget's own event.
         """
         scr = self.Project.getScreen(screen_name)
         if scr is None:
@@ -1327,7 +1335,7 @@ class Host:
         if not self._check_installed(scr):
             return
         if scr.tabbed:
-            self._open_tab(scr, args)
+            self._open_tab(scr, args, beside, split)
         else:
             self._open_standalone(scr, args)
 
@@ -1425,7 +1433,7 @@ class Host:
             n += 1
         return f"{base} ({n})"
 
-    def _open_tab(self, scr, args: list | None = None):
+    def _open_tab(self, scr, args: list | None = None, beside=None, split=None):
         if scr.single_instance:
             tm, tab_id = self._find_tab_by_base(scr.name)
             if tm is not None and tab_id is not None:
@@ -1447,7 +1455,7 @@ class Host:
         max_t = getattr(self.Project, "max_tabs", None)
         if max_t is not None and not self._restoring:
             from tkinter import messagebox
-            total = sum(len(tm._tabs) for tm in self.registered_tab_managers)
+            total = sum(len(tm._tabs) for dw in self.detached_windows for tm in dw._split_view.all_tab_managers())
             if total >= max_t:
                 messagebox.showinfo(
                     "Tab limit reached",
@@ -1464,7 +1472,16 @@ class Host:
         # its SplitView is locked) — that's how navigating out of a
         # standalone screen, e.g. FloorView -> WorderEditor, used to leave
         # the new screen tab-less and headerless.
-        target = self._tab_target()
+        from VIStk.Objects._TabManager import TabManager
+        from VIStk.Widgets._SplitView import SplitView
+        target = beside
+        while target is not None and not isinstance(target, TabManager):
+            target = target.master
+        view = SplitView.find_owner(target) if target is not None else None
+        if view is None or view._locked:
+            target = self._tab_target()
+        elif split:
+            _, target = view.split(target, split)
         if target is None:
             # No chromed window exists yet — create one; it opens the tab.
             from VIStk.Objects._DetachedWindow import DetachedWindow
@@ -1472,6 +1489,8 @@ class Host:
             return
 
         target.open_screen(scr, display, icon=icon, args=args)
+        if view is not None and not view._locked:
+            view._set_focused(target)
 
     def _tab_target(self):
         """Return a TabManager in a chromed window to open a new tab into.
@@ -1573,8 +1592,11 @@ class Host:
         impose; if a screen wants to throttle, it can do so inside its
         own ``loop()``.
         """
-        for tm in list(self.registered_tab_managers):
-            for entry in tm._tabs.values():
+        # The live SplitView trees rather than registered_tab_managers, which
+        # is not kept up when a window is split: the tabs in the new panes
+        # would stop running.
+        for tm in [tm for dw in self.detached_windows for tm in dw._split_view.all_tab_managers()]:
+            for entry in list(tm._tabs.values()):
                 module = entry.get("module")
                 loop = getattr(module, "loop", None)
                 if callable(loop):
