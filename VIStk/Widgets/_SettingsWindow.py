@@ -64,12 +64,14 @@ class _SettingsUI:
         self.Settings = host.Project.Settings
         # key -> (tk variable, value-type) for read-back on Save.
         self._vars: dict[str, tuple[tk.Variable, type]] = {}
+        # What panels want run on Save (see on_save).
+        self._save_fns: list = []
 
     # ── Content ───────────────────────────────────────────────────────────────
 
     def _build_notebook(self, parent) -> ttk.Notebook:
         """Build the General tab plus every developer-registered panel."""
-        nb = ttk.Notebook(parent)
+        nb = self._notebook = ttk.Notebook(parent)
 
         general = ttk.Frame(nb, padding=12)
         nb.add(general, text="General")
@@ -97,6 +99,13 @@ class _SettingsUI:
                           foreground="red", justify="left",
                           wraplength=380).pack(anchor="w", pady=8)
         return nb
+
+    def show_panel(self, name: str) -> None:
+        """Bring the tab called *name* ("General" or a registered panel) to the
+        front; a name that isn't there changes nothing."""
+        for tab in self._notebook.tabs():
+            if self._notebook.tab(tab, "text") == name:
+                self._notebook.select(tab)
 
     @staticmethod
     def _accepts_two(fn) -> bool:
@@ -130,6 +139,12 @@ class _SettingsUI:
                   editable: bool = False):
         """A combobox bound to string setting *key*."""
         return self._row_combo(parent, row, label, key, values, editable)
+
+    def on_save(self, fn) -> None:
+        """Run *fn* with no arguments when Save is pressed, after the settings
+        are stored: for a panel whose values are kept somewhere other than
+        ``Project.Settings``.  Restore Defaults leaves such values alone."""
+        self._save_fns.append(fn)
 
     def _build_general(self, parent) -> None:
         parent.columnconfigure(0, weight=1)
@@ -312,6 +327,8 @@ class _SettingsUI:
 
         self._apply_start_with_os()
         self.Settings.save()
+        for fn in self._save_fns:
+            fn()
 
     def _apply_start_with_os(self) -> None:
         """Reconcile the OS-startup registry entry with the toggle.
@@ -356,9 +373,10 @@ class SettingsTab(_SettingsUI):
     #: Stable identity for single-instance focus (Host._find_tab_by_base).
     base_name = "Settings"
 
-    def __init__(self, host):
+    def __init__(self, host, panel: str = ""):
         self._init_settings_state(host)
         self._status = None
+        self._panel = panel
 
     def setup(self, parent) -> None:
         self._init_settings_state(self.host)      # fresh vars, re-seeded
@@ -368,6 +386,7 @@ class SettingsTab(_SettingsUI):
 
         nb = self._build_notebook(body)
         nb.pack(fill="both", expand=True, padx=8, pady=(8, 0))
+        self.show_panel(self._panel)
 
         btns = ttk.Frame(body, padding=(8, 8))
         btns.pack(fill="x")
@@ -395,7 +414,7 @@ class SettingsWindow(tk.Toplevel, _SettingsUI):
     it directly.  Behaviour is unchanged from 0.6.0.
     """
 
-    def __init__(self, host, parent=None):
+    def __init__(self, host, parent=None, panel: str = ""):
         super().__init__(parent)
         self.withdraw()  # only the centred, fully-built window is ever shown
         self._init_settings_state(host)
@@ -403,6 +422,7 @@ class SettingsWindow(tk.Toplevel, _SettingsUI):
 
         nb = self._build_notebook(self)
         nb.pack(fill="both", expand=True, padx=8, pady=(8, 0))
+        self.show_panel(panel)
 
         # ── Button row ────────────────────────────────────────────────────────
         btns = ttk.Frame(self, padding=(8, 8))

@@ -123,6 +123,25 @@ def main():
     check("start_with_os off -> unregister called",
           startup_calls == ["register", "unregister"])
 
+    print("on_save and show_panel:")
+    order = []
+
+    def saver_panel(frame, ui):
+        ui.on_save(lambda: order.append(settings.get("notifications.duration_ms")))
+
+    host._settings_panels["Saver"] = saver_panel
+    win3 = SettingsWindow(host, parent=None, panel="Saver")
+    nb = win3._notebook
+    check("opens on the panel it was asked for", nb.tab(nb.select(), "text") == "Saver")
+    win3.show_panel("No such tab")
+    check("a tab that isn't there changes nothing", nb.tab(nb.select(), "text") == "Saver")
+    win3._vars["notifications.duration_ms"][0].set("4000")
+    win3._restore_defaults()
+    check("restore defaults doesn't run on_save", order == [])
+    win3._vars["notifications.duration_ms"][0].set("4000")
+    win3._save()
+    check("on_save runs once, after the settings are stored", order == [4000])
+
     print("appearance apply-on-launch:")
     import tkinter.font as tkfont
     from VIStk.Objects._Host import Host

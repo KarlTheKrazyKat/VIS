@@ -1985,8 +1985,9 @@ class Host:
                 import traceback
                 traceback.print_exc()
 
-    def _open_settings(self) -> None:
-        """Open the application Settings as a single-instance tab.
+    def _open_settings(self, panel: str = "") -> None:
+        """Open the application Settings as a single-instance tab, on the tab
+        called *panel* when it is given ("General" or a registered panel).
 
         Wired onto every window's HostMenu as the persistent **Settings**
         entry by :class:`DetachedWindow`.  Settings lives in the tab strip
@@ -1999,6 +2000,7 @@ class Host:
         tm, tab_id = self._find_tab_by_base("Settings")
         if tm is not None and tab_id is not None:
             tm.focus_tab(tab_id)
+            tm._tabs[tab_id]["module"].show_panel(panel)
             dw = self._window_for_tab_manager(tm)
             if dw is not None:
                 try:
@@ -2014,11 +2016,11 @@ class Host:
             # No chromed window to host a tab — fall back to the modal window.
             from VIStk.Widgets._SettingsWindow import SettingsWindow
             parent = self.detached_windows[0].win if self.detached_windows else None
-            SettingsWindow(self, parent).show()
+            SettingsWindow(self, parent, panel).show()
             return
 
         from VIStk.Widgets._SettingsWindow import SettingsTab
-        target.open_tab("Settings", SettingsTab(self), base_name="Settings")
+        target.open_tab("Settings", SettingsTab(self, panel), base_name="Settings")
 
     # ── Startup registration (opt-in) ─────────────────────────────────────────
 

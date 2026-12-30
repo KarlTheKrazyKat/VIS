@@ -474,6 +474,8 @@ def my_panel(parent):                 # parent is the tab's ttk.Frame
 host.register_settings_panel("My Plugin", my_panel)
 ```
 
+A `setup_fn(parent_frame, ui)` gets the window's builder too: fields made with `ui.add_check`, `ui.add_int` and `ui.add_combo` are saved and restored with the General tab's. `ui.on_save(fn)` runs `fn()` when Save is pressed, for values the panel keeps somewhere else.
+
 Appearance changes apply on the **next launch** — live re-styling of open windows is planned for 0.6.1.
 
 ---

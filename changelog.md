@@ -1484,6 +1484,12 @@ nothing greyed. `Root` and the Host install it once at start-up
   front of a tab that names itself ("WO 21930" became "WorderEditor — WO 21930"),
   and closing a pane also stopped the names of the tabs left from changing
 
+### 0.6.10 Settings: a panel can keep its own values
+
+- `ui.on_save(fn)`: a registered panel can have something run when Save is pressed,
+  for values it keeps somewhere other than `Project.Settings`
+- `Host._open_settings(panel)` opens Settings on that panel's tab
+
 ## Planned
 
 ### 0.5.2 Screen Isolation (per-tab namespaces, wrapper `.pyd`s, always-Host)
